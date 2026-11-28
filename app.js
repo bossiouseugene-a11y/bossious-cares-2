@@ -39,10 +39,16 @@ const products = [
 
 let cart = [];
 
+const DELIVERY_FEE = 70;
+
+
+// DISPLAY PRODUCTS
 function displayProducts() {
+
   const container = document.getElementById("products");
 
   container.innerHTML = products.map(product => `
+
     <div class="product">
 
       <div class="product-image">
@@ -58,25 +64,37 @@ function displayProducts() {
       <button
         class="add-button"
         onclick="addToCart(${product.id})">
+
         Add to Cart
+
       </button>
 
     </div>
+
   `).join("");
 }
 
-function addToCart(productId) {
-  const product = products.find(item => item.id === productId);
 
-  const existingItem = cart.find(item => item.id === productId);
+// ADD TO CART
+function addToCart(productId) {
+
+  const product =
+    products.find(item => item.id === productId);
+
+  const existingItem =
+    cart.find(item => item.id === productId);
 
   if (existingItem) {
+
     existingItem.quantity++;
+
   } else {
+
     cart.push({
       ...product,
       quantity: 1
     });
+
   }
 
   updateCart();
@@ -84,116 +102,380 @@ function addToCart(productId) {
   alert(`${product.name} added to cart`);
 }
 
+
+// REMOVE ITEM
 function removeFromCart(productId) {
-  cart = cart.filter(item => item.id !== productId);
+
+  cart =
+    cart.filter(item => item.id !== productId);
 
   updateCart();
 }
 
+
+// CHANGE QUANTITY
 function changeQuantity(productId, change) {
-  const item = cart.find(item => item.id === productId);
+
+  const item =
+    cart.find(item => item.id === productId);
 
   if (!item) return;
 
   item.quantity += change;
 
   if (item.quantity <= 0) {
+
     removeFromCart(productId);
+
     return;
   }
 
   updateCart();
 }
 
+
+// CALCULATE SUBTOTAL
 function calculateTotal() {
+
   return cart.reduce(
-    (total, item) => total + item.price * item.quantity,
+    (total, item) =>
+      total + item.price * item.quantity,
     0
   );
 }
 
+
+// UPDATE CART
 function updateCart() {
-  const cartCount = document.getElementById("cartCount");
 
-  const totalItems = cart.reduce(
-    (total, item) => total + item.quantity,
-    0
-  );
+  const cartCount =
+    document.getElementById("cartCount");
 
-  cartCount.textContent = totalItems;
+  const totalItems =
+    cart.reduce(
+      (total, item) =>
+        total + item.quantity,
+      0
+    );
+
+  cartCount.textContent =
+    totalItems;
 
   displayCart();
 }
 
+
+// DISPLAY CART
 function displayCart() {
-  const container = document.getElementById("cartItems");
-  const totalElement = document.getElementById("cartTotal");
+
+  const container =
+    document.getElementById("cartItems");
+
+  const subtotalElement =
+    document.getElementById("cartTotal");
+
+  const deliveryElement =
+    document.getElementById("deliveryFee");
+
+  const grandTotalElement =
+    document.getElementById("grandTotal");
 
   if (cart.length === 0) {
-    container.innerHTML = `
-      <p>Your cart is empty.</p>
-    `;
 
-    totalElement.textContent = "0";
+    container.innerHTML =
+      "<p>Your cart is empty.</p>";
+
+    subtotalElement.textContent = "0";
+    deliveryElement.textContent = "0";
+    grandTotalElement.textContent = "0";
+
     return;
   }
 
-  container.innerHTML = cart.map(item => `
-    <div class="cart-item">
 
-      <div>
-        <strong>${item.name}</strong>
-        <br>
-        KSh ${item.price} × ${item.quantity}
+  container.innerHTML =
+    cart.map(item => `
+
+      <div class="cart-item">
+
+        <div>
+
+          <strong>
+            ${item.name}
+          </strong>
+
+          <br>
+
+          KSh ${item.price}
+          ×
+          ${item.quantity}
+
+        </div>
+
+        <div>
+
+          <button
+            onclick="changeQuantity(${item.id}, -1)">
+            −
+          </button>
+
+          <button
+            onclick="changeQuantity(${item.id}, 1)">
+            +
+          </button>
+
+          <button
+            onclick="removeFromCart(${item.id})">
+            Remove
+          </button>
+
+        </div>
+
       </div>
 
-      <div>
-        <button onclick="changeQuantity(${item.id}, -1)">
-          −
-        </button>
+    `).join("");
 
-        <button onclick="changeQuantity(${item.id}, 1)">
-          +
-        </button>
 
-        <button onclick="removeFromCart(${item.id})">
-          Remove
-        </button>
-      </div>
+  const subtotal =
+    calculateTotal();
 
-    </div>
-  `).join("");
+  subtotalElement.textContent =
+    subtotal;
 
-  totalElement.textContent = calculateTotal();
+  deliveryElement.textContent =
+    DELIVERY_FEE;
+
+  grandTotalElement.textContent =
+    subtotal + DELIVERY_FEE;
 }
 
+
+// OPEN CART
 function openCart() {
+
   document
     .getElementById("cartModal")
-    .classList.remove("hidden");
+    .classList
+    .remove("hidden");
 
   displayCart();
 }
 
+
+// CLOSE CART
 function closeCart() {
+
   document
     .getElementById("cartModal")
-    .classList.add("hidden");
+    .classList
+    .add("hidden");
 }
 
+
+// OPEN CHECKOUT
 function checkout() {
+
   if (cart.length === 0) {
+
     alert("Your cart is empty.");
+
     return;
   }
 
-  const total = calculateTotal();
+  const subtotal =
+    calculateTotal();
 
-  alert(
-    `Your order total is KSh ${total}.\n\n` +
-    `Checkout and M-PESA payment will be connected in the next stage.`
+  document.getElementById(
+    "checkoutSubtotal"
+  ).textContent = subtotal;
+
+  document.getElementById(
+    "checkoutDelivery"
+  ).textContent = DELIVERY_FEE;
+
+  document.getElementById(
+    "checkoutTotal"
+  ).textContent =
+    subtotal + DELIVERY_FEE;
+
+
+  closeCart();
+
+  document
+    .getElementById("checkoutModal")
+    .classList
+    .remove("hidden");
+}
+
+
+// CLOSE CHECKOUT
+function closeCheckout() {
+
+  document
+    .getElementById("checkoutModal")
+    .classList
+    .add("hidden");
+}
+
+
+// GET CUSTOMER LOCATION
+function getLocation() {
+
+  const status =
+    document.getElementById("locationStatus");
+
+  if (!navigator.geolocation) {
+
+    status.textContent =
+      "Location is not supported by this browser.";
+
+    return;
+  }
+
+
+  status.textContent =
+    "Getting your location...";
+
+
+  navigator.geolocation.getCurrentPosition(
+
+    function(position) {
+
+      const latitude =
+        position.coords.latitude;
+
+      const longitude =
+        position.coords.longitude;
+
+
+      status.innerHTML = `
+        📍 Location captured successfully.<br>
+        Latitude: ${latitude.toFixed(6)}<br>
+        Longitude: ${longitude.toFixed(6)}
+      `;
+
+      window.customerLocation = {
+        latitude,
+        longitude
+      };
+
+    },
+
+    function() {
+
+      status.textContent =
+        "Unable to get your location. Please allow location access.";
+
+    },
+
+    {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 0
+    }
+
   );
 }
 
+
+// PLACE ORDER
+document
+  .getElementById("checkoutForm")
+  .addEventListener(
+    "submit",
+    function(event) {
+
+      event.preventDefault();
+
+
+      const name =
+        document
+          .getElementById("customerName")
+          .value
+          .trim();
+
+      const phone =
+        document
+          .getElementById("customerPhone")
+          .value
+          .trim();
+
+      const location =
+        document
+          .getElementById("deliveryLocation")
+          .value
+          .trim();
+
+
+      if (!name || !phone || !location) {
+
+        alert(
+          "Please complete all required fields."
+        );
+
+        return;
+      }
+
+
+      const orderNumber =
+        "BC-" +
+        Date.now()
+          .toString()
+          .slice(-6);
+
+
+      document
+        .getElementById("orderNumber")
+        .textContent =
+        orderNumber;
+
+
+      closeCheckout();
+
+      document
+        .getElementById("successModal")
+        .classList
+        .remove("hidden");
+
+
+      console.log("ORDER CREATED");
+
+      console.log({
+        orderNumber,
+        customerName: name,
+        customerPhone: phone,
+        deliveryLocation: location,
+        customerGPS:
+          window.customerLocation || null,
+        items: cart,
+        subtotal: calculateTotal(),
+        deliveryFee: DELIVERY_FEE,
+        total:
+          calculateTotal() +
+          DELIVERY_FEE
+      });
+
+
+      cart = [];
+
+      updateCart();
+
+    }
+  );
+
+
+// CLOSE SUCCESS
+function closeSuccess() {
+
+  document
+    .getElementById("successModal")
+    .classList
+    .add("hidden");
+
+}
+
+
+// START APPLICATION
 displayProducts();
+
 updateCart();
