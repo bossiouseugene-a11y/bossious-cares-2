@@ -335,49 +335,125 @@ function getLocation() {
 
 // CHECKOUT FORM
 document.getElementById("checkoutForm")
-  .addEventListener("submit", function(event) {
+  .addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
-    const name = document.getElementById("customerName")
-      .value.trim();
+    const name =
+      document.getElementById("customerName")
+        .value.trim();
 
-    const phone = document.getElementById("customerPhone")
-      .value.trim();
+    const phone =
+      document.getElementById("customerPhone")
+        .value.trim();
 
-    const location = document.getElementById("deliveryLocation")
-      .value.trim();
+    const location =
+      document.getElementById("deliveryLocation")
+        .value.trim();
 
     if (!name || !phone || !location) {
       alert("Please complete all required fields.");
       return;
     }
 
-    const orderNumber =
-      "BC-" + Date.now().toString().slice(-6);
+    if (cart.length === 0) {
+      alert("Your cart is empty.");
+      return;
+    }
 
-    document.getElementById("orderNumber").textContent =
-      orderNumber;
+    const submitButton =
+      event.target.querySelector(
+        'button[type="submit"]'
+      );
 
-    console.log("TEST ORDER - NOT SAVED TO DATABASE", {
-      orderNumber,
-      customerName: name,
-      customerPhone: phone,
-      deliveryLocation: location,
-      customerGPS: window.customerLocation || null,
-      items: cart,
-      subtotal: calculateTotal(),
-      deliveryFee: DELIVERY_FEE,
-      total: calculateTotal() + DELIVERY_FEE
-    });
+    submitButton.disabled = true;
+    submitButton.textContent =
+      "Processing order...";
 
-    closeCheckout();
+    try {
 
-    document.getElementById("successModal")
-      .classList.remove("hidden");
+      const orderItems = cart.map(item => ({
+        product_id: item.id,
+        quantity: item.quantity
+      }));
 
-    cart = [];
-    updateCart();
+      const { data, error } =
+        await db.functions.invoke(
+          "hyper-action",
+          {
+            body: {
+              full_name: name,
+              phone: phone,
+              delivery_address: location,
+              latitude:
+                window.customerLocation?.latitude || null,
+              longitude:
+                window.customerLocation?.longitude || null,
+              items: orderItems
+            }
+          }
+        );
+
+      if (error) {
+        console.error(
+          "Order error:",
+          error
+        );
+
+        throw new Error(
+          "Unable to submit your order."
+        );
+      }
+
+      if (!data || !data.success) {
+        throw new Error(
+          data?.error ||
+          "Order could not be created."
+        );
+      }
+
+      // Display permanent order number
+      document.getElementById(
+        "orderNumber"
+      ).textContent =
+        data.order_number;
+
+      // Close checkout
+      closeCheckout();
+
+      // Show success message
+      document.getElementById(
+        "successModal"
+      ).classList.remove("hidden");
+
+      // Clear cart
+      cart = [];
+
+      updateCart();
+
+      // Clear form
+      document.getElementById(
+        "checkoutForm"
+      ).reset();
+
+      window.customerLocation = null;
+
+    } catch (error) {
+
+      console.error(error);
+
+      alert(
+        error.message ||
+        "Something went wrong. Please try again."
+      );
+
+    } finally {
+
+      submitButton.disabled = false;
+      submitButton.textContent =
+        "Place Order";
+    }
+
   });
 
 
